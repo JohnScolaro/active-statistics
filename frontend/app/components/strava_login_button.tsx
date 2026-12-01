@@ -53,7 +53,17 @@ export default function StravaLoginButton() {
     const portSuffix = port && port !== "" ? `:${port}` : "";
     const authenticateRoute = `${protocol}//${hostname}${portSuffix}/api/authenticate`;
 
-    const link = `https://www.strava.com/oauth/authorize?client_id=106254&amp;redirect_uri=${authenticateRoute}&amp;approval_prompt=auto&amp;scope=read%2Cactivity%3Aread&amp;response_type=code`;
+    // Build the query string with URLSearchParams so parameters are separated by
+    // real "&" characters and values (especially redirect_uri) are encoded properly.
+    // Writing "&amp;" here would send literal "amp;..." parameter names to Strava.
+    const params = new URLSearchParams({
+      client_id: "106254",
+      redirect_uri: authenticateRoute,
+      approval_prompt: "auto",
+      scope: "read,activity:read",
+      response_type: "code",
+    });
+    const link = `https://www.strava.com/oauth/authorize?${params.toString()}`;
     return (
       <a href={link}>
         <Image
