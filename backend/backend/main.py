@@ -37,6 +37,7 @@ from backend.utils.dynamodb import (
 )
 from backend.utils.environment_variables import evm
 from backend.utils.routes import unauthorized_if_no_session_token
+from backend.utils.scopes import has_required_scopes
 from backend.utils.s3 import (
     delete_athlete_data,
     save_summary_activities_to_s3,
@@ -156,13 +157,13 @@ async def chart_data(request: Request) -> JSONResponse:
 
 @app.get("/api/authenticate")
 async def authenticate(request: Request) -> Any:
-    # Retrieve query parameters
-    code: str = request.query_params["code"]
-    scope: str = request.query_params["scope"]
+    # Retrieve query parameters. Access can be denied, in which case Strava
+    # sends an error instead of a code and scope, so don't assume they exist.
+    code = request.query_params.get("code")
+    scope = request.query_params.get("scope")
 
-    # Do some terrible scope checking.
     # If we aren't given permission to read activities, just return to index.
-    if scope != "read,activity:read":
+    if not code or not has_required_scopes(scope):
         return RedirectResponse("/?scope_incorrect=true")
 
     # Try the following. It can fail in a couple different ways, all due to
