@@ -11,6 +11,7 @@ import boto3
 import sentry_sdk
 from fastapi import BackgroundTasks, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from mangum import Mangum
 from mypy_boto3_dynamodb.service_resource import DynamoDBServiceResource, Table
@@ -142,6 +143,9 @@ app.add_middleware(
     allow_methods=["*"],  # Allows all methods (GET, POST, etc.)
     allow_headers=["*"],  # Allows all headers
 )
+
+# Compress large JSON responses (e.g. polyline grids) before they leave Lambda.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.middleware("http")
