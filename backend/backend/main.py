@@ -42,6 +42,7 @@ from backend.utils.s3 import (
     delete_athlete_data,
     save_summary_activities_to_s3,
 )
+from backend.utils.strava import ResilientActivityFetcher
 
 # Check if the app is running in development mode
 is_dev = os.getenv("ENVIRONMENT", "production") == "development"
@@ -282,7 +283,7 @@ async def data_status(
         }
 
     if download_status_item.complete:
-        return {"message": "Data downloaded.", "downloaded": True}
+        return {"message": download_status_item.status, "downloaded": True}
 
     return {"message": download_status_item.status, "downloaded": False}
 
@@ -348,9 +349,11 @@ def download_data(session_token: str) -> None:
 
     summary_activities: list[SummaryActivity] = []
     i = 0
+    activity_fetcher = ResilientActivityFetcher(client)
 
-    # Iterate over the activities returned by the batched iterator
-    for idx, activity in enumerate(client.get_activities(), start=1):
+    # Iterate over the activities, skipping any individual activities that
+    # Strava cannot serve (see ResilientActivityFetcher for details).
+    for idx, activity in enumerate(activity_fetcher.iter_activities(), start=1):
         summary_activities.append(activity)
 
         # Print the count every 200 activities
@@ -367,12 +370,22 @@ def download_data(session_token: str) -> None:
 
         i += 1
 
+    skipped_note = ""
+    if activity_fetcher.skipped:
+        count = activity_fetcher.skipped
+        noun = "activity" if count == 1 else "activities"
+        skipped_note = f" ({count} {noun} could not be downloaded from Strava.)"
+        logger.warning(
+            "Skipped %d unreadable activities from Strava.",
+            count,
+        )
+
     print(f"All {i} activities downloaded.")
     save_download_status_to_dynamo(
         download_status_table,
         athlete_id,
         dt.datetime.now(dt.timezone.utc),
-        f"All {i} activities downloaded.",
+        f"All {i} activities downloaded.{skipped_note}",
         error=False,
         complete=False,
     )
@@ -382,7 +395,7 @@ def download_data(session_token: str) -> None:
         download_status_table,
         athlete_id,
         dt.datetime.now(dt.timezone.utc),
-        f"All {i} activities saved to s3.",
+        f"All {i} activities saved to s3.{skipped_note}",
         error=False,
         complete=True,
     )
