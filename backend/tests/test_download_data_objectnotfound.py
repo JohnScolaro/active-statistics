@@ -108,7 +108,7 @@ def test_download_data_skips_single_bad_activity_and_continues():
     status_messages = _status_messages(mock_save_status)
     note = "(1 activity could not be downloaded from Strava.)"
     assert f"All 549 activities downloaded. {note}" in status_messages
-    assert f"All 549 activities saved to s3. {note}" in status_messages
+    assert f"All 549 activities saved. {note}" in status_messages
 
 
 def test_download_data_skips_multiple_bad_activities_across_pages():
@@ -216,7 +216,7 @@ def test_data_status_surfaces_partial_download_message_to_frontend():
         athlete_id=12345,
         last_download_time=dt.datetime.now(dt.timezone.utc),
         status=(
-            "All 549 activities saved to s3. "
+            "All 549 activities saved. "
             "(1 activity could not be downloaded from Strava.)"
         ),
         ttl=dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=7),

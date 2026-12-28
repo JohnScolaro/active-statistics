@@ -422,12 +422,12 @@ def download_data(session_token: str) -> None:
         complete=False,
     )
     save_summary_activities_to_s3(s3_client, athlete_id, summary_activities)
-    print(f"All {i} activities saved to s3.")
+    print(f"All {i} activities saved.")
     save_download_status_to_dynamo(
         download_status_table,
         athlete_id,
         dt.datetime.now(dt.timezone.utc),
-        f"All {i} activities saved to s3.{skipped_note}",
+        f"All {i} activities saved.{skipped_note}",
         error=False,
         complete=True,
     )
