@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import secrets
+import time
 from typing import Any, Callable
 
 import boto3
@@ -141,6 +142,33 @@ app.add_middleware(
     allow_methods=["*"],  # Allows all methods (GET, POST, etc.)
     allow_headers=["*"],  # Allows all headers
 )
+
+
+@app.middleware("http")
+async def emit_request_metrics(request: Request, call_next: Callable) -> Any:
+    """Emit basic Sentry metrics for every route that is hit."""
+    start = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        # Use the matched route template (not the raw URL) to keep
+        # attribute cardinality bounded.
+        route = request.scope.get("route")
+        attributes = {
+            "route": route.path if route is not None else "unmatched",
+            "method": request.method,
+            "status_code": status_code,
+        }
+        sentry_sdk.metrics.count("api.request", 1, attributes=attributes)
+        sentry_sdk.metrics.distribution(
+            "api.request.duration",
+            (time.perf_counter() - start) * 1000,
+            unit="millisecond",
+            attributes=attributes,
+        )
 
 
 @app.get("/api/example_chart_data")
