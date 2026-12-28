@@ -288,7 +288,7 @@ for tab in get_all_tabs():
 @app.get("/api/data_status", dependencies=[Depends(unauthorized_if_no_session_token)])
 async def data_status(
     request: Request, background_tasks: BackgroundTasks
-) -> JSONResponse:
+) -> dict[str, Any]:
     session_token = request.cookies["session_token"]
     athlete_id = get_athlete_id_from_session_token(user_table, session_token)
     download_status_item = get_download_status_item_from_dynamo(

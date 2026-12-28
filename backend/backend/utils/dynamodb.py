@@ -1,4 +1,5 @@
 import datetime as dt
+from typing import Any, cast
 
 from botocore.exceptions import ClientError
 from fastapi import HTTPException
@@ -61,7 +62,8 @@ def get_athlete_id_from_session_token(user_table: Table, session_token: str) -> 
 
     if "Item" not in response:
         raise Exception(f"Can't find athlete with session token: {session_token}")
-    return int(response["Item"]["athlete_id"])
+    item = cast(dict[str, Any], response["Item"])
+    return int(item["athlete_id"])
 
 
 def get_user_data_row_for_athlete(
@@ -74,12 +76,13 @@ def get_user_data_row_for_athlete(
 
     if "Item" not in response:
         raise Exception(f"Can't find athlete with session token: {session_token}")
+    item = cast(dict[str, Any], response["Item"])
     return UserTableItem(
-        session_token=response["Item"]["session_token"],
-        athlete_id=response["Item"]["athlete_id"],
-        access_token=response["Item"]["access_token"],
-        refresh_token=response["Item"]["refresh_token"],
-        expires_at=response["Item"]["expires_at"],
+        session_token=item["session_token"],
+        athlete_id=item["athlete_id"],
+        access_token=item["access_token"],
+        refresh_token=item["refresh_token"],
+        expires_at=item["expires_at"],
     )
 
 
@@ -132,13 +135,14 @@ def get_download_status_item_from_dynamo(
     if "Item" not in response:
         return None
     else:
+        item = cast(dict[str, Any], response["Item"])
         return DownloadStatusItem(
-            athlete_id=response["Item"]["athlete_id"],
+            athlete_id=item["athlete_id"],
             last_download_time=dt.datetime.fromtimestamp(
-                int(response["Item"]["last_download_time"]), tz=dt.timezone.utc
+                int(item["last_download_time"]), tz=dt.timezone.utc
             ),
-            status=response["Item"]["status_message"],
-            ttl=response["Item"]["time_to_live"],
-            error=response["Item"]["download_error"],
-            complete=response["Item"]["complete"],
+            status=item["status_message"],
+            ttl=item["time_to_live"],
+            error=item["download_error"],
+            complete=item["complete"],
         )

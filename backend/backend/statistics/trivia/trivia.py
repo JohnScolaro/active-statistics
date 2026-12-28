@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Iterator, Optional
 
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.statistics.utils.strava_links import (
     get_activity_url,
@@ -22,7 +22,7 @@ class TriviaTidbitBase(ABC):
     """
 
     @abstractmethod
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         """
         The function that is called with each activity once, expecting this
         class to store all info required to generate the tidbit of information.
@@ -102,7 +102,7 @@ class TriviaProcessor:
         self.tidbits.append(tidbit)
 
     def get_data(
-        self, activities: Iterator[DetailedActivity]
+        self, activities: Iterator[SummaryActivity]
     ) -> list[tuple[str, str, LinkCell | None]]:
         trivia: list[tuple[str, str, LinkCell | None]] = []
 

@@ -1,4 +1,5 @@
 import datetime as dt
+from decimal import Decimal
 
 import boto3
 import pytest
@@ -96,7 +97,9 @@ def test_save_data_status_to_dynamodb() -> None:
     )
     request = data_status_table.get_item(Key={"athlete_id": 1})
     assert "Item" in request
-    assert int(request["Item"]["athlete_id"]) == 1
+    athlete_id = request["Item"]["athlete_id"]
+    assert isinstance(athlete_id, (int, Decimal))
+    assert int(athlete_id) == 1
 
 
 @mock_aws
@@ -147,6 +150,7 @@ def test_get_last_downloaded_status_item_from_dynamo() -> None:
         complete=True,
     )
     download_status_row = get_download_status_item_from_dynamo(data_status_table, 1)
+    assert download_status_row is not None
     assert download_status_row.athlete_id == 1
     assert download_status_row.last_download_time == dt.datetime(
         2024, 1, 1, 1, 1, 1, tzinfo=dt.timezone.utc

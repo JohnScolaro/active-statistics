@@ -10,7 +10,6 @@ import math
 from typing import Callable, Optional
 
 from stravalib import unit_helper as uh
-from stravalib.model import ActivityType
 
 
 def average_speed_to_kmph(average_speed_in_m_per_sec: uh._Quantity) -> Optional[float]:
@@ -48,7 +47,7 @@ class AverageSpeedYAxisSettings:
     axis_title: str
 
 
-ACTIVITY_TO_Y_AXIS_SETTINGS_MAPPING: dict[ActivityType, AverageSpeedYAxisSettings] = {
+ACTIVITY_TO_Y_AXIS_SETTINGS_MAPPING: dict[str, AverageSpeedYAxisSettings] = {
     "AlpineSki": AverageSpeedYAxisSettings(
         conversion_function=average_speed_to_kmph,
         tick_format=None,
@@ -72,7 +71,7 @@ ACTIVITY_TO_Y_AXIS_SETTINGS_MAPPING: dict[ActivityType, AverageSpeedYAxisSetting
 }
 
 
-def get_y_axis_settings(activity_type: ActivityType) -> AverageSpeedYAxisSettings:
+def get_y_axis_settings(activity_type: str) -> AverageSpeedYAxisSettings:
     return ACTIVITY_TO_Y_AXIS_SETTINGS_MAPPING.get(
         activity_type,
         AverageSpeedYAxisSettings(

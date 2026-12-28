@@ -8,12 +8,12 @@ TODO: Marker color proportional to length of activity.
 import dataclasses
 import datetime as dt
 import math
-from typing import Iterator
+from typing import Iterator, Sequence
 
 import pandas as pd
 import plotly.graph_objects as go
 from stravalib import unit_helper as uh
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.exceptions import UserVisibleError
 from backend.statistics.utils.average_speed_utils import get_y_axis_settings
@@ -21,13 +21,13 @@ from backend.statistics.utils.average_speed_utils import get_y_axis_settings
 
 @dataclasses.dataclass
 class CompactActivity:
-    type: ActivityType
+    type: str
     average_speed: uh._Quantity
     start_date_local: dt.datetime
     moving_time: int
 
 
-def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
+def plot(activity_iterator: Iterator[SummaryActivity]) -> go.Figure:
     activities: list[CompactActivity] = get_list_of_compact_activities(
         activity_iterator
     )
@@ -37,20 +37,18 @@ def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
 
     alphabetical_activity_types = sorted({activity.type for activity in activities})
 
-    ordered_activities: dict[ActivityType, list[CompactActivity]] = {}
+    ordered_activities: dict[str, list[CompactActivity]] = {}
     for activity_type in alphabetical_activity_types:
         ordered_activities[activity_type] = sorted(
             (activity for activity in activities if activity.type == activity_type),
             key=lambda x: x.start_date_local,
         )
 
-    data_scatters: list[tuple[ActivityType, go.Scatter]] = get_data_scatters(
-        ordered_activities
+    data_scatters: list[tuple[str, go.Scatter]] = get_data_scatters(ordered_activities)
+    moving_average_scatters: list[tuple[str, go.Scatter]] = get_moving_average_scatters(
+        ordered_activities, weighted=False
     )
-    moving_average_scatters: list[tuple[ActivityType, go.Scatter]] = (
-        get_moving_average_scatters(ordered_activities, weighted=False)
-    )
-    weighted_moving_average_scatters: list[tuple[ActivityType, go.Scatter]] = (
+    weighted_moving_average_scatters: list[tuple[str, go.Scatter]] = (
         get_moving_average_scatters(ordered_activities, weighted=True)
     )
 
@@ -113,9 +111,9 @@ def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
 
 
 def get_data_scatters(
-    ordered_activities: dict[ActivityType, list[CompactActivity]],
+    ordered_activities: dict[str, list[CompactActivity]],
 ) -> list[go.Figure]:
-    data_scatters: list[tuple[ActivityType, list[CompactActivity]]] = []
+    data_scatters: list[tuple[str, list[CompactActivity]]] = []
 
     for i, (activity_type, activities) in enumerate(ordered_activities.items()):
         pace_conversion_function = get_y_axis_settings(
@@ -142,7 +140,7 @@ def get_data_scatters(
 
 
 def get_moving_average_scatters(
-    ordered_activities: dict[ActivityType, list[CompactActivity]], weighted: bool
+    ordered_activities: dict[str, list[CompactActivity]], weighted: bool
 ) -> list[go.Figure]:
     scatters: list[go.Scatter] = []
     for i, (activity_type, activities) in enumerate(ordered_activities.items()):
@@ -178,7 +176,7 @@ def get_moving_average_scatters(
 
 
 def generate_weighted_moving_average(
-    datetimes: list[dt.datetime], values: list[float], weights: list[float]
+    datetimes: list[dt.datetime], values: Sequence[float], weights: Sequence[float]
 ) -> tuple[list[dt.datetime], list[float]]:
     df = pd.DataFrame({"datetime": datetimes, "values": values, "weights": weights})
     df = df.set_index("datetime")
@@ -194,11 +192,11 @@ def generate_weighted_moving_average(
 
     # Iterate over the dates, calculating the weighted values for each window.
     dates = []
-    values = []
+    window_values = []
     for date in daily_data.index:
         group = daily_data[date - dt.timedelta(days=15) : date + dt.timedelta(days=15)]
         dates.append(date)
-        values.append(
+        window_values.append(
             (group["values"] * group["weights"]).sum() / group["weights"].sum()
         )
 
@@ -207,7 +205,7 @@ def generate_weighted_moving_average(
     # extra data for nothing, so drop the multiples.
     final_dates: list[dt.datetime] = []
     final_values: list[float] = []
-    for date, value in zip(dates, values):
+    for date, value in zip(dates, window_values):
         if (
             len(final_values) != 0
             and math.isnan(value)
@@ -236,7 +234,7 @@ def get_list_of_falses_with_one_true(len_list: int, index_of_true: int) -> list[
 
 
 def get_list_of_compact_activities(
-    activity_iterator: Iterator[DetailedActivity],
+    activity_iterator: Iterator[SummaryActivity],
 ) -> list[CompactActivity]:
     """
     To save data, we don't want to load everything from every detailed activity. Just
@@ -254,8 +252,8 @@ def get_list_of_compact_activities(
             continue
 
         # We also can't generated weighted average lines if we're missing the moving
-        # time.
-        if activity.moving_time is None:
+        # time or activity type.
+        if activity.moving_time is None or activity.type is None:
             continue
 
         compact_activities.append(

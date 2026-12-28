@@ -9,22 +9,24 @@ import polyline as pl
 from PIL import Image as Img
 from PIL import ImageDraw
 from PIL.Image import Image
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 Polyline = list[tuple[float, float]]
 
 
-def create_images(activity_iterator: Iterable[DetailedActivity], path: str) -> None:
+def create_images(activity_iterator: Iterable[SummaryActivity], path: str) -> None:
     captions: dict[str, str] = {}
 
     compact_activities = [
         CompactActivity(
-            type=activity.type,
+            type=activity.type.root,
             summary_polyline=activity.map.summary_polyline,
             start_date_local=activity.start_date_local,
         )
         for activity in activity_iterator
-        if activity.start_date_local is not None
+        if activity.type is not None
+        and activity.start_date_local is not None
+        and activity.map is not None
         and activity.map.summary_polyline is not None
     ]
     compact_activities.sort(key=lambda x: x.start_date_local)

@@ -5,15 +5,19 @@ from typing import Iterator
 import pandas as pd
 import plotly.graph_objects as go
 from plotly_calplot import calplot
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.exceptions import UserVisibleError
 
 CMAP = "YlGn"
 
 
-def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
-    activity_dates = [activity.start_date_local for activity in activity_iterator]
+def plot(activity_iterator: Iterator[SummaryActivity]) -> go.Figure:
+    activity_dates = [
+        activity.start_date_local
+        for activity in activity_iterator
+        if activity.start_date_local is not None
+    ]
 
     if not activity_dates:
         raise UserVisibleError(

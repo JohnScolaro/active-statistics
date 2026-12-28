@@ -9,26 +9,30 @@ from typing import Any, Callable, Iterator
 
 import pandas as pd
 from stravalib import unit_helper as uh
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.statistics.utils.strava_links import get_activity_url, get_link
 
 
 def get_top_hundred_table_function(
-    activity_type: ActivityType,
+    activity_type: str,
     attribute_name: str,
     attribute_column_name: str,
     attribute_conversion_function: Callable[[Any], Any],
-) -> Callable[[Iterator[DetailedActivity]], pd.DataFrame]:
+) -> Callable[[Iterator[SummaryActivity]], pd.DataFrame]:
     def top_hundred_table_function(
-        activities: Iterator[DetailedActivity],
+        activities: Iterator[SummaryActivity],
     ) -> pd.DataFrame:
         activity_names = []
         attribute_column = []
         activity_links = []
 
         for activity in activities:
-            if activity.type.root == activity_type:
+            if (
+                activity.type is not None
+                and activity.id is not None
+                and activity.type.root == activity_type
+            ):
                 activity_names.append(activity.name)
                 attribute_column.append(
                     attribute_conversion_function(getattr(activity, attribute_name))
