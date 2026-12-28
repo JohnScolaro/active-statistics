@@ -2,6 +2,7 @@
 
 import { CenteredSpinner } from "../../../components/spinner/spinner";
 import { useEffect, useState } from "react";
+import * as Sentry from "@sentry/nextjs";
 import Plot from "react-plotly.js";
 import Table from "../components/table/table";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,16 @@ export default function PageClient({ params }: { params: { key: string } }) {
             url,
             (data) => {
                 setData(data);
-                setError(data.status != "Success");
+                const failed = data.status != "Success";
+                if (failed) {
+                    // Backend failures are returned as HTTP 200 with
+                    // status: "Failure", so report them explicitly.
+                    Sentry.captureException(
+                        new Error(data.message || `Tab returned status: ${data.status}`),
+                        { tags: { tab: params.key }, extra: { response: data } }
+                    );
+                }
+                setError(failed);
                 setLoaded(true);
             },
             () => {
@@ -39,7 +49,7 @@ export default function PageClient({ params }: { params: { key: string } }) {
     }
 
     if (loaded && error) {
-        return <Error />;
+        return <ErrorPage />;
     }
 
     return <PageContentComponent params={params} data={data} />;
@@ -92,7 +102,7 @@ function PageContentComponent({ params, data }: { params: { key: string }; data:
     );
 }
 
-function Error() {
+function ErrorPage() {
     return (
         <div className="h-full items-center text-center max-w-1/2 pt-[33vh]">
             🚧 Oh no! 🚧

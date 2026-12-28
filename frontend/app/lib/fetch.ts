@@ -2,6 +2,8 @@
 Just a function that wraps the fetch function so I don't need to handle errors
 and auth issues everywhere.
 */
+import * as Sentry from "@sentry/nextjs";
+
 export function wrappedFetch(
   url: string,
   successCallback: (data: any) => void,
@@ -30,14 +32,11 @@ export function wrappedFetch(
       // Otherwise, parse the response as JSON.
       return response.json();
     })
-    .then(
-      (data) => successCallback(data),
-      (err) => {
-        console.error(err);
-        errorCallback(err);
-      }
-    )
+    .then((data) => successCallback(data))
     .catch((err) => {
+      // These errors are handled by the caller, so Sentry's global handlers
+      // won't see them. Report explicitly with the URL for context.
+      Sentry.captureException(err, { extra: { url } });
       console.error(err);
       errorCallback(err);
     });

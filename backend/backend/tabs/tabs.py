@@ -2,6 +2,7 @@ import traceback
 from abc import ABC, abstractmethod
 from typing import Any, Iterator, Optional
 
+import sentry_sdk
 from fastapi import Depends, FastAPI, Request
 from mypy_boto3_dynamodb.service_resource import Table
 from mypy_boto3_s3 import S3Client
@@ -9,6 +10,7 @@ from stravalib.model import DetailedActivity
 
 from backend.utils.dynamodb import get_user_data_row_for_athlete
 from backend.utils.environment_variables import EnvironmentVariableManager
+from backend.exceptions import UserVisibleError
 from backend.utils.routes import unauthorized_if_no_session_token
 from backend.utils.s3 import get_summary_activities_from_s3
 
@@ -66,6 +68,16 @@ class Tab(ABC):
                 response_msg["tab_data"] = frontend_data
 
             except Exception as e:
+                # Fork the scope so tab/athlete context does not leak across
+                # warm Lambda invocations.
+                with sentry_sdk.new_scope() as scope:
+                    scope.set_tag("tab", self.get_key())
+                    scope.set_extra("athlete_id", user_table_data.athlete_id)
+                    sentry_sdk.capture_exception(e)
+
+                if isinstance(e, UserVisibleError):
+                    response_msg["message"] = str(e)
+
                 print(e)
                 traceback.print_exc()
                 response_msg["status"] = "Failure"
