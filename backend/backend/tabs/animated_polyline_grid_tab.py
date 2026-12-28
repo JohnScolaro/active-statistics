@@ -2,7 +2,7 @@ import json
 from typing import Any, Callable, Iterator
 
 import plotly
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.tabs.tabs import Tab
 from backend.utils.environment_variables import EnvironmentVariableManager
@@ -14,14 +14,14 @@ class AnimatedPolylineGridTab(Tab):
         name: str,
         detailed: bool,
         description: str,
-        create_images_function: Callable[[Iterator[DetailedActivity], str], None],
+        create_images_function: Callable[[Iterator[SummaryActivity], str], None],
         **kwargs: Any,
     ) -> None:
         super().__init__(name, detailed, **kwargs)
         self.description = description
         self.create_images_function = create_images_function
 
-    def get_plot_function(self) -> Callable[[Iterator[DetailedActivity], str], None]:
+    def get_plot_function(self) -> Callable[[Iterator[SummaryActivity], str], None]:
         return self.create_images_function
 
     def get_type(self) -> str:
@@ -29,7 +29,7 @@ class AnimatedPolylineGridTab(Tab):
 
     def generate_and_return_tab_data(
         self,
-        activity_iterator: Iterator[DetailedActivity],
+        activity_iterator: Iterator[SummaryActivity],
         evm: EnvironmentVariableManager,
         athlete_id: int,
     ) -> None:
@@ -46,7 +46,9 @@ class AnimatedPolylineGridTab(Tab):
                         "type": activity.type.root,
                     }
                     for activity in activity_iterator
-                    if activity.map.summary_polyline != ""
+                    if activity.type is not None
+                    and activity.map is not None
+                    and activity.map.summary_polyline
                 ],
                 cls=plotly.utils.PlotlyJSONEncoder,
             )

@@ -3,7 +3,7 @@ import json
 from typing import Any, Callable, Iterator, Literal, Optional
 
 import pandas as pd
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.tabs.tabs import Tab
 from backend.utils.environment_variables import EnvironmentVariableManager
@@ -24,7 +24,7 @@ class TableTab(Tab):
         detailed: bool,
         description: str,
         table_function: Optional[
-            Callable[[Iterator[DetailedActivity]], pd.DataFrame]
+            Callable[[Iterator[SummaryActivity]], pd.DataFrame]
         ] = None,
         **kwargs: Any,
     ) -> None:
@@ -33,7 +33,7 @@ class TableTab(Tab):
         self.table_function = table_function
 
     def get_table_dataframe(
-        self, activities: Iterator[DetailedActivity]
+        self, activities: Iterator[SummaryActivity]
     ) -> pd.DataFrame:
         if self.table_function is None:
             raise Exception("Table tab has no function to generate a table.")
@@ -62,7 +62,7 @@ class TableTab(Tab):
 
         return cols
 
-    def get_table_data(self, activities: Iterator[DetailedActivity]) -> dict[str, Any]:
+    def get_table_data(self, activities: Iterator[SummaryActivity]) -> dict[str, Any]:
         df = self.get_table_dataframe(activities)
 
         def serialise_linkcells(
@@ -91,7 +91,7 @@ class TableTab(Tab):
 
     def generate_and_return_tab_data(
         self,
-        activity_iterator: Iterator[DetailedActivity],
+        activity_iterator: Iterator[SummaryActivity],
         evm: EnvironmentVariableManager,
         athlete_id: int,
     ) -> None:

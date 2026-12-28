@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.exceptions import UserVisibleError
 from backend.tabs.tabs import Tab
@@ -23,7 +23,7 @@ class _FailingTab(Tab):
 
     def generate_and_return_tab_data(
         self,
-        activity_iterator: Iterator[DetailedActivity],
+        activity_iterator: Iterator[SummaryActivity],
         evm: EnvironmentVariableManager,
         athlete_id: int,
     ) -> Any:

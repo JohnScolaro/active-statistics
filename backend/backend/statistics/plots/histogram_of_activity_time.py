@@ -3,18 +3,18 @@ import datetime as dt
 from typing import Iterator
 
 import plotly.graph_objects as go
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.exceptions import UserVisibleError
 
 
 @dataclasses.dataclass
 class CompactActivity:
-    type: ActivityType
+    type: str
     start_date_local: dt.datetime
 
 
-def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
+def plot(activity_iterator: Iterator[SummaryActivity]) -> go.Figure:
     compact_activities: list[CompactActivity] = get_compact_activities(
         activity_iterator
     )
@@ -57,7 +57,7 @@ def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
 
 
 def get_compact_activities(
-    activity_iterator: Iterator[DetailedActivity],
+    activity_iterator: Iterator[SummaryActivity],
 ) -> list[CompactActivity]:
     return [
         CompactActivity(
@@ -65,7 +65,7 @@ def get_compact_activities(
             start_date_local=activity.start_date_local,
         )
         for activity in activity_iterator
-        if activity.start_date_local is not None
+        if activity.start_date_local is not None and activity.type is not None
     ]
 
 

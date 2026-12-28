@@ -1,7 +1,7 @@
 from typing import Optional
 
 import stravalib.unit_helper as uh
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.statistics.trivia import TriviaProcessor, TriviaTidbitBase
 
@@ -11,31 +11,33 @@ class MinAttributeTidbit(TriviaTidbitBase):
     A type of tidbit that can calculate the min of any attribute for any activity type.
     """
 
-    def __init__(self, activity_type: ActivityType, attribute_name: str) -> None:
+    def __init__(self, activity_type: str, attribute_name: str) -> None:
         self.all_distances_zero: bool = True
 
         self.min_activity_id: Optional[int] = None
         self.attribute_name = attribute_name
         self.min_attribute_value: Optional[uh._Quantity] = None
-        self.activity_type: Optional[ActivityType] = activity_type
+        self.activity_type: Optional[str] = activity_type
 
     def reset_tidbit(self) -> None:
         self.all_distances_zero = True
         self.min_activity_id = None
         self.min_attribute_value = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         attr_value = getattr(activity, self.attribute_name)
 
         # If activity type is not correct, just return.
-        if activity.type.root != self.activity_type:
+        if activity.type is None or activity.type.root != self.activity_type:
+            return
+
+        if attr_value is None:
             return
 
         # If the distance is non-zero and non-null, then turn off the "all distances
         # null" flag.
-        if attr_value is not None:
-            if attr_value != 0.0:
-                self.all_distances_zero = False
+        if attr_value != 0.0:
+            self.all_distances_zero = False
 
         if self.min_attribute_value is None or attr_value < self.min_attribute_value:
             self.min_attribute_value = attr_value
@@ -68,32 +70,34 @@ class MaxAttributeTidbit(TriviaTidbitBase):
     A type of tidbit that can calculate the min of any attribute for any activity type.
     """
 
-    def __init__(self, activity_type: ActivityType, attribute_name: str) -> None:
+    def __init__(self, activity_type: str, attribute_name: str) -> None:
         self.all_distances_zero: bool = True
 
         self.max_activity_id: Optional[int] = None
         self.attribute_name = attribute_name
         self.max_attribute_value: Optional[uh._Quantity] = None
-        self.activity_type: Optional[ActivityType] = activity_type
+        self.activity_type: Optional[str] = activity_type
 
     def reset_tidbit(self) -> None:
         self.all_distances_zero = True
         self.max_activity_id = None
         self.max_attribute_value = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         attr_value = getattr(activity, self.attribute_name)
 
         # If activity type is not the specified type, just return.
-        if activity_type is not None:
-            if activity.type.root != self.activity_type:
+        if self.activity_type is not None:
+            if activity.type is None or activity.type.root != self.activity_type:
                 return
+
+        if attr_value is None:
+            return
 
         # If the distance is non-zero and non-null, then turn off the "all distances
         # null" flag.
-        if attr_value is not None:
-            if attr_value != 0.0:
-                self.all_distances_zero = False
+        if attr_value != 0.0:
+            self.all_distances_zero = False
 
         if self.max_attribute_value is None or attr_value > self.max_attribute_value:
             self.max_attribute_value = attr_value

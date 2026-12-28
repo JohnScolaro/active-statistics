@@ -5,14 +5,14 @@ from typing import Any, Callable, Iterator, Optional
 
 import plotly.graph_objects as go
 from stravalib import unit_helper as uh
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 ALL_ACTIVITIES = "All"
 
 
 @dataclasses.dataclass
 class CompactActivity:
-    type: ActivityType
+    type: str
     start_date_local: dt.datetime
     activity_attribute: Any
 
@@ -22,14 +22,14 @@ def get_plot_function(
     conversion_function: Callable[[Any], Any],
     yaxis_title: str,
     plot_title_creator: Callable[[str], str],
-) -> Callable[[Iterator[DetailedActivity]], go.Figure]:
+) -> Callable[[Iterator[SummaryActivity]], go.Figure]:
     """
     Takes a few values to customize a tab, and returns a function that when
     called with an iterator of activities, returns a plotly figure of a
     cumulative plot about the attribute of interest.
     """
 
-    def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
+    def plot(activity_iterator: Iterator[SummaryActivity]) -> go.Figure:
         compact_activities: list[CompactActivity] = get_compact_activities(
             activity_attribute_name, activity_iterator, conversion_function
         )
@@ -37,7 +37,7 @@ def get_plot_function(
         # Get set of all the different types of activities this person has logged.
         activity_types = {activity.type for activity in compact_activities}
 
-        all_plots: dict[ActivityType, dict[int, go.Scatter]] = {}
+        all_plots: dict[str, dict[int, go.Scatter]] = {}
 
         # Make plots for all activities
         all_plots[ALL_ACTIVITIES] = plot_graph(compact_activities, yaxis_title)
@@ -69,7 +69,7 @@ def get_plot_function(
 
 def get_compact_activities(
     activity_attribute_name: str,
-    activity_iterator: Iterator[DetailedActivity],
+    activity_iterator: Iterator[SummaryActivity],
     conversion_function: Callable[[Any], Any],
 ) -> list[CompactActivity]:
     return [
@@ -81,7 +81,8 @@ def get_compact_activities(
             ),
         )
         for activity in activity_iterator
-        if activity.start_date_local is not None
+        if activity.type is not None
+        and activity.start_date_local is not None
         and getattr(activity, activity_attribute_name) is not None
     ]
 
@@ -135,7 +136,7 @@ def get_title_for_activity_type(activity_type: Optional[str]) -> str:
 
 
 def get_figure_data_from_all_activity_data(
-    all_data: dict[ActivityType, dict[int, go.Scatter]],
+    all_data: dict[str, dict[int, go.Scatter]],
 ) -> list[go.Scatter]:
     figure_data: list[go.Scatter] = []
 
@@ -149,7 +150,7 @@ def get_figure_data_from_all_activity_data(
 
 
 def get_layout_from_all_activity_data(
-    all_data: dict[ActivityType, dict[int, go.Scatter]],
+    all_data: dict[str, dict[int, go.Scatter]],
     yaxis_title: str,
     plot_title_creator: Callable[[str], str],
 ) -> dict[str, Any]:
@@ -208,8 +209,8 @@ def get_layout_from_all_activity_data(
 
 
 def get_visible_array(
-    all_data: dict[ActivityType, dict[int, go.Scatter]],
-    activity_type_button: ActivityType,
+    all_data: dict[str, dict[int, go.Scatter]],
+    activity_type_button: str,
 ) -> list[bool]:
     visibility_list = []
 
@@ -220,9 +221,9 @@ def get_visible_array(
     return visibility_list
 
 
-def conversion_function_for_timedeltas(attribute_value: dt.timedelta) -> float:
+def conversion_function_for_timedeltas(attribute_value: int) -> float:
     """
-    Takes the moving_time timedelta and converts it to a float that represents
+    Takes the moving_time (in seconds) and converts it to a float that represents
     hours.
     """
     return attribute_value / 3600
@@ -230,7 +231,7 @@ def conversion_function_for_timedeltas(attribute_value: dt.timedelta) -> float:
 
 def conversion_function_for_distance_to_km(
     attribute_value: uh._Quantity,
-) -> uh._Quantity:
+) -> uh.PlainQuantity[Any]:
     """
     Converts a uh._Quantity representing meters into a float representing
     kilometers.
@@ -240,7 +241,7 @@ def conversion_function_for_distance_to_km(
 
 def conversion_function_for_distance_to_m(
     attribute_value: uh._Quantity,
-) -> uh._Quantity:
+) -> uh.PlainQuantity[Any]:
     """
     Converts a uh._Quantity representing meters into a float representing
     meters.

@@ -1,7 +1,7 @@
 import datetime as dt
 from typing import Optional
 
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.statistics.trivia import TriviaProcessor, TriviaTidbitBase
 
@@ -15,7 +15,10 @@ class MostPeopleOnAGroupRunTidbit(TriviaTidbitBase):
         self.activity_id = None
         self.most_people = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
+        if activity.athlete_count is None:
+            return
+
         if self.most_people is None or self.most_people < activity.athlete_count:
             self.activity_id = activity.id
             self.most_people = activity.athlete_count
@@ -42,7 +45,7 @@ class HighestHeartRateRecordedTidbit(TriviaTidbitBase):
         self.activity_id = None
         self.highest_max_heartrate = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.max_heartrate is None:
             return
 
@@ -75,7 +78,7 @@ class LowestHeartRateRecordedTidbit(TriviaTidbitBase):
         self.activity_id = None
         self.lowest_max_heartrate = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.max_heartrate is None:
             return
 
@@ -102,14 +105,14 @@ class LowestHeartRateRecordedTidbit(TriviaTidbitBase):
 class HighestAverageHeartrateTidbit(TriviaTidbitBase):
     def __init__(self) -> None:
         self.activity_id: Optional[int] = None
-        self.highest_average_heartrate: Optional[int] = None
+        self.highest_average_heartrate: Optional[float] = None
 
     def reset_tidbit(self) -> None:
         self.activity_id = None
         self.highest_average_heartrate = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
-        if activity.max_heartrate is None:
+    def process_activity(self, activity: SummaryActivity) -> None:
+        if activity.average_heartrate is None:
             return
 
         if (
@@ -135,14 +138,14 @@ class HighestAverageHeartrateTidbit(TriviaTidbitBase):
 class LowestAverageHeartrateTidbit(TriviaTidbitBase):
     def __init__(self) -> None:
         self.activity_id: Optional[int] = None
-        self.lowest_average_heartrate: Optional[int] = None
+        self.lowest_average_heartrate: Optional[float] = None
 
     def reset_tidbit(self) -> None:
         self.activity_id = None
         self.lowest_average_heartrate = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
-        if activity.max_heartrate is None:
+    def process_activity(self, activity: SummaryActivity) -> None:
+        if activity.average_heartrate is None:
             return
 
         if (
@@ -174,7 +177,10 @@ class MostKudosedActivityTidbit(TriviaTidbitBase):
         self.activity_id = None
         self.max_kudos = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
+        if activity.kudos_count is None:
+            return
+
         if self.max_kudos is None or activity.kudos_count > self.max_kudos:
             self.activity_id = activity.id
             self.max_kudos = activity.kudos_count
@@ -201,7 +207,10 @@ class FirstActivityRecordedTidbit(TriviaTidbitBase):
         self.activity_id = None
         self.activity_date = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
+        if activity.start_date_local is None:
+            return
+
         if self.activity_date is None or self.activity_date > activity.start_date_local:
             self.activity_id = activity.id
             self.activity_date = activity.start_date_local
@@ -226,7 +235,7 @@ class TotalKudosRecievedTidbit(TriviaTidbitBase):
     def reset_tidbit(self) -> None:
         self.kudos_count = 0
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.kudos_count is not None:
             self.kudos_count += activity.kudos_count
 
@@ -240,13 +249,13 @@ class TotalKudosRecievedTidbit(TriviaTidbitBase):
 class EarliestActivityTidbit(TriviaTidbitBase):
     def __init__(self) -> None:
         self.earliest_activity_id: Optional[int] = None
-        self.time_of_earliest_activity: Optional[dt.datetime] = None
+        self.time_of_earliest_activity: Optional[dt.time] = None
 
     def reset_tidbit(self) -> None:
         self.earliest_activity_id = None
         self.time_of_earliest_activity = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.start_date_local is not None:
             activity_time = activity.start_date_local.time()
             if (
@@ -278,7 +287,7 @@ class LatestActivityTidbit(TriviaTidbitBase):
         self.latest_activity_id = None
         self.time_of_latest_activity = None
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.start_date_local is not None:
             activity_time = activity.start_date_local.time()
             if (
@@ -308,7 +317,7 @@ class MostConsecutiveDaysOfActivities(TriviaTidbitBase):
     def reset_tidbit(self) -> None:
         self.date_list = []
 
-    def process_activity(self, activity: DetailedActivity) -> None:
+    def process_activity(self, activity: SummaryActivity) -> None:
         if activity.start_date_local is not None:
             self.date_list.append(activity.start_date_local.date())
 

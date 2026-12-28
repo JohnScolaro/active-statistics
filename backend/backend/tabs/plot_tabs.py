@@ -3,7 +3,7 @@ from typing import Any, Callable, Iterator
 
 import plotly
 import plotly.graph_objects as go
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.tabs.tabs import Tab
 from backend.utils.environment_variables import EnvironmentVariableManager
@@ -15,19 +15,19 @@ class PlotTab(Tab):
         name: str,
         detailed: bool,
         description: str,
-        plot_function: Callable[[Iterator[DetailedActivity]], go.Figure],
+        plot_function: Callable[[Iterator[SummaryActivity]], go.Figure],
         **kwargs: Any,
     ) -> None:
         super().__init__(name, detailed, **kwargs)
         self.description = description
         self.plot_function = plot_function
 
-    def get_plot_function(self) -> Callable[[Iterator[DetailedActivity]], go.Figure]:
+    def get_plot_function(self) -> Callable[[Iterator[SummaryActivity]], go.Figure]:
         return self.plot_function
 
     def generate_and_return_tab_data(
         self,
-        activity_iterator: Iterator[DetailedActivity],
+        activity_iterator: Iterator[SummaryActivity],
         evm: EnvironmentVariableManager,
         athlete_id: int,
     ) -> None:

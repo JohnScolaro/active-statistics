@@ -208,9 +208,13 @@ async def authenticate(request: Request) -> Any:
             client_secret=evm.get_strava_client_secret(),
             code=code,
         )
+        if isinstance(token_response, tuple):
+            raise RuntimeError("Unexpected athlete data in Strava token response")
         # Get the access token and immediately use that to get the athlete id.
         client.access_token = token_response["access_token"]
         athlete: DetailedAthlete = client.get_athlete()
+        if athlete.id is None:
+            raise RuntimeError("Strava did not return an athlete ID")
 
         # Create a unique session token.
         session_token = secrets.token_urlsafe(32)
@@ -284,7 +288,7 @@ for tab in get_all_tabs():
 @app.get("/api/data_status", dependencies=[Depends(unauthorized_if_no_session_token)])
 async def data_status(
     request: Request, background_tasks: BackgroundTasks
-) -> JSONResponse:
+) -> dict[str, Any]:
     session_token = request.cookies["session_token"]
     athlete_id = get_athlete_id_from_session_token(user_table, session_token)
     download_status_item = get_download_status_item_from_dynamo(

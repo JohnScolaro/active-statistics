@@ -4,7 +4,7 @@ from typing import Any, Callable, Iterator, Optional
 
 import plotly.graph_objects as go
 from stravalib import unit_helper as uh
-from stravalib.model import ActivityType, DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.exceptions import UserVisibleError
 from backend.statistics.utils.average_speed_utils import (
@@ -15,14 +15,14 @@ from backend.statistics.utils.average_speed_utils import (
 
 @dataclasses.dataclass
 class CompactActivity:
-    type: ActivityType
+    type: str
     start_date: dt.datetime
     average_heartrate: float
-    average_speed: float
+    average_speed: uh._Quantity
     distance: uh._Quantity
 
 
-def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
+def plot(activity_iterator: Iterator[SummaryActivity]) -> go.Figure:
     compact_activities: list[CompactActivity] = get_compact_activities(
         activity_iterator
     )
@@ -93,7 +93,7 @@ def plot(activity_iterator: Iterator[DetailedActivity]) -> go.Figure:
 
 
 def get_compact_activities(
-    activity_iterator: Iterator[DetailedActivity],
+    activity_iterator: Iterator[SummaryActivity],
 ) -> list[CompactActivity]:
     compact_activities: list[CompactActivity] = []
 
@@ -103,9 +103,11 @@ def get_compact_activities(
         #   * average heartrate
         #   * average speed, we can't color, or plot it, so discard these activities.
         if (
-            activity.start_date is None
+            activity.type is None
+            or activity.start_date is None
             or activity.average_heartrate is None
             or activity.average_speed is None
+            or activity.distance is None
         ):
             continue
 
@@ -122,7 +124,7 @@ def get_compact_activities(
 
 
 def get_scatter_plot(
-    activity_type: ActivityType,
+    activity_type: str,
     activities: list[CompactActivity],
 ) -> go.Figure:
     speed_conversion_function = get_speed_conversion_function(activity_type)
@@ -179,15 +181,15 @@ def get_scatter_plot(
 
 
 def get_speed_conversion_function(
-    activity_type: ActivityType,
-) -> Callable[[float], Optional[Any]]:
+    activity_type: str,
+) -> Callable[[uh._Quantity], Optional[Any]]:
     if activity_type == "Run":
         return average_speed_to_mins_per_km
     else:
         return average_speed_to_kmph
 
 
-def get_hovertemplate_pace_formatting(activity_type: ActivityType) -> str:
+def get_hovertemplate_pace_formatting(activity_type: str) -> str:
     if activity_type == "Run":
         return "Average Pace: %{y|%-M:%S}/km<br>"
     else:

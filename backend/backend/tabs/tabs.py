@@ -6,7 +6,7 @@ import sentry_sdk
 from fastapi import Depends, FastAPI, Request
 from mypy_boto3_dynamodb.service_resource import Table
 from mypy_boto3_s3 import S3Client
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.utils.dynamodb import get_user_data_row_for_athlete
 from backend.utils.environment_variables import EnvironmentVariableManager
@@ -62,7 +62,7 @@ class Tab(ABC):
 
             try:
                 frontend_data = self.generate_and_return_tab_data(
-                    summary_activities, evm, user_table_data.athlete_id
+                    iter(summary_activities), evm, user_table_data.athlete_id
                 )
                 response_msg["status"] = "Success"
                 response_msg["tab_data"] = frontend_data
@@ -95,7 +95,7 @@ class Tab(ABC):
     @abstractmethod
     def generate_and_return_tab_data(
         self,
-        activity_iterator: Iterator[DetailedActivity],
+        activity_iterator: Iterator[SummaryActivity],
         evm: EnvironmentVariableManager,
         athlete_id: int,
     ) -> Any:

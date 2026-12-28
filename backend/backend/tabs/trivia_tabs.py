@@ -1,7 +1,7 @@
 from typing import Any, Iterator
 
 import pandas as pd
-from stravalib.model import DetailedActivity
+from stravalib.model import SummaryActivity
 
 from backend.statistics.trivia import TriviaProcessor
 from backend.tabs.table_tab import TableTab
@@ -21,7 +21,7 @@ class TriviaTab(TableTab):
         self.trivia_processor = trivia_processor
 
     def get_table_dataframe(
-        self, activities: Iterator[DetailedActivity]
+        self, activities: Iterator[SummaryActivity]
     ) -> pd.DataFrame:
         trivia_data = self.trivia_processor.get_data(activities)
 
