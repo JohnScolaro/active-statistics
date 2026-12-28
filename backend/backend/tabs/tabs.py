@@ -2,13 +2,14 @@ import traceback
 from abc import ABC, abstractmethod
 from typing import Any, Iterator, Optional
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from mypy_boto3_dynamodb.service_resource import Table
 from mypy_boto3_s3 import S3Client
 from stravalib.model import DetailedActivity
 
 from backend.utils.dynamodb import get_user_data_row_for_athlete
 from backend.utils.environment_variables import EnvironmentVariableManager
+from backend.utils.routes import unauthorized_if_no_session_token
 from backend.utils.s3 import get_summary_activities_from_s3
 
 
@@ -76,6 +77,7 @@ class Tab(ABC):
             path=f"/api/data/{self.get_key()}",
             endpoint=frontend_data_retrieval_hook,
             methods=["GET"],
+            dependencies=[Depends(unauthorized_if_no_session_token)],
         )
 
     @abstractmethod
